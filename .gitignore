@@ -1,0 +1,8 @@
+*PRIVATE*
+*.key
+_site/
+Packages
+Packages.gz
+Release
+InRelease
+Release.gpg

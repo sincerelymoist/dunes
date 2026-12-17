@@ -1,0 +1,67 @@
+# Publishes the Dunes update repository on GitHub Pages whenever a .deb is added to pool/.
+# Every Dunes PC set up with setup-this-pc.sh then sees it in System Preferences › Software Update.
+name: Publish updates
+
+on:
+  push:
+    branches: [main]
+    paths: ["pool/**", "keys/**", "scripts/**", "setup-this-pc.sh", "index.html", ".github/workflows/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the package index
+        run: |
+          mkdir -p _site
+          cp -r pool keys setup-this-pc.sh index.html _site/
+          python3 scripts/build_index.py _site
+          owner="${GITHUB_REPOSITORY_OWNER,,}"; repo="${GITHUB_REPOSITORY#*/}"
+          if [ "$repo" = "$owner.github.io" ]; then url="https://$owner.github.io/"; else url="https://$owner.github.io/$repo/"; fi
+          sed -i "s|__REPO_URL__|$url|g" _site/setup-this-pc.sh _site/index.html
+          echo "Repository address: $url" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Sign it
+        id: sign
+        env:
+          DUNES_SIGNING_KEY: ${{ secrets.DUNES_SIGNING_KEY }}
+        run: |
+          # until the one-time setup is done (README), stop here without failing
+          if [ -z "$DUNES_SIGNING_KEY" ] || [ ! -s keys/dunes-archive-key.asc ]; then
+            echo "::notice::Not published yet: add the DUNES_SIGNING_KEY secret and keys/dunes-archive-key.asc first (see README)."
+            echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          export GNUPGHOME="$(mktemp -d)"
+          printf '%s\n' "$DUNES_SIGNING_KEY" | gpg --batch --import
+          cd _site
+          gpg --batch --yes --pinentry-mode loopback --passphrase '' --clearsign -o InRelease Release
+          gpg --batch --yes --pinentry-mode loopback --passphrase '' -abs -o Release.gpg Release
+          # the key that signed must be the one Dunes PCs trust
+          gpg --batch --import keys/dunes-archive-key.asc 2>/dev/null || true
+          gpg --verify InRelease
+          echo "ok=true" >> "$GITHUB_OUTPUT"
+
+      - if: steps.sign.outputs.ok == 'true'
+        uses: actions/configure-pages@v5
+      - if: steps.sign.outputs.ok == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - if: steps.sign.outputs.ok == 'true'
+        id: deploy
+        uses: actions/deploy-pages@v4
