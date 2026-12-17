@@ -17,22 +17,18 @@ curl -fsSL https://sincerelymoist.github.io/dunes/setup-this-pc.sh | sudo bash
 ## One-time setup of this repository
 
 1. **Turn on GitHub Pages:** Settings › Pages › *Build and deployment* › Source: **GitHub Actions**.
-2. **Make the signing key, on your Dunes PC** (signing proves an update really comes from you). In
-   Terminal:
+2. **Set up the signing key, on your Dunes PC** (signing proves an update really comes from you).
+   In Terminal:
 
    ```
-   mkdir -p ~/dunes-key && cd ~/dunes-key
-   curl -fsSLO https://raw.githubusercontent.com/sincerelymoist/dunes/main/make-key.sh
-   bash make-key.sh
+   curl -fsSLO https://raw.githubusercontent.com/sincerelymoist/dunes/main/setup-signing.sh
+   bash setup-signing.sh
    ```
 
-   It makes two files:
-   - `~/dunes-key/keys/dunes-archive-key.asc`, the **public** key. It goes in this repository's
-     `keys` folder.
-   - `~/dunes-signing-key-PRIVATE.asc`, the **private** key. Copy all of it into
-     **Settings › Secrets and variables › Actions › New repository secret**, named
-     `DUNES_SIGNING_KEY`. Then keep a copy somewhere safe (a USB stick) and delete it from the PC.
-     **Never upload the private key into the repository, or anywhere else.**
+   It signs in to GitHub, makes the key, puts the private half straight into the
+   `DUNES_SIGNING_KEY` secret and uploads the public half to `keys/`. No copying or pasting.
+   A private backup stays in `~/.dunes-signing-key-BACKUP.asc`. **Never paste the private key
+   anywhere.**
 3. When the public key is in `keys/`, the **Actions** tab runs *Publish updates*; once it's green,
    connect your PC with the command above.
 
