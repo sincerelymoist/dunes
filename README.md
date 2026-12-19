@@ -34,5 +34,7 @@ curl -fsSL https://sincerelymoist.github.io/dunes/setup-this-pc.sh | sudo bash
 
 ## Publishing an update
 
-Add the new `dunes-update_….deb` to `pool/` (remove the older one) and push. The workflow builds
+Add the new `dunes-update_….deb` to `pool/` and push. Keep the two updates before it there
+too (remove anything older): that's what lets a Dunes PC go back to the previous update from
+Software Update (or `sudo dunes-revert` in Terminal) if a new one causes trouble. The workflow builds
 the package list, signs it and publishes it in about a minute.
